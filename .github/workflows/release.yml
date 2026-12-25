@@ -30,6 +30,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" out/module.wasm out/module.wasm.sha256 out/module.json \
-            --draft --title "$GITHUB_REF_NAME" --notes "module.wasm SHA-256: $(cat out/module.wasm.sha256)"
-          gh release edit "$GITHUB_REF_NAME" --draft=false
+          notes="module.wasm SHA-256: $(cat out/module.wasm.sha256)"
+          files="out/module.wasm out/module.wasm.sha256 out/module.json"
+          # A release published by hand on GitHub creates the tag and is already there: it only lacks its files.
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" $files
+            gh release edit "$GITHUB_REF_NAME" --notes "$notes"
+          else
+            gh release create "$GITHUB_REF_NAME" $files --draft --title "$GITHUB_REF_NAME" --notes "$notes"
+            gh release edit "$GITHUB_REF_NAME" --draft=false
+          fi
